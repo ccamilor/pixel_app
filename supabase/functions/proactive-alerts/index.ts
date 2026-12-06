@@ -33,13 +33,13 @@ function getColombiaTodayKey(): string {
   return col.toISOString().slice(0, 10);
 }
 
-async function sendPendingRemindersCheck(todayKey: string, header: string) {
+async function sendPendingRemindersCheck(_todayKey: string, header: string) {
   const { data: reminders } = await supabase
     .from("daily_reminders")
     .select("id, title, is_done")
-    .eq("date_key", todayKey)
     .eq("is_done", false)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true });
 
   if (!reminders || reminders.length === 0) return;
 
@@ -77,9 +77,9 @@ Deno.serve(async (req) => {
         supabase
           .from("daily_reminders")
           .select("title")
-          .eq("date_key", todayCol)
           .eq("is_done", false)
-          .is("deleted_at", null),
+          .is("deleted_at", null)
+          .order("created_at", { ascending: true }),
       ]);
 
     const parts: string[] = ["☀️ *¡Buenos días! Alerta 9:00 AM — Pixel App*"];

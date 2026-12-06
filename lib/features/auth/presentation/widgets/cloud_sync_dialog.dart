@@ -122,6 +122,68 @@ class _CloudSyncDialogState extends ConsumerState<_CloudSyncDialog> {
     });
   }
 
+  Future<void> _confirmAndResetAccounts() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.error),
+            SizedBox(width: 8),
+            Text('¿Reiniciar todas las cuentas?'),
+          ],
+        ),
+        content: const Text(
+          'Esta acción pondrá en \$0 todas tus ventas, pedidos, abonos y gastos (localmente y en Supabase).\n\n'
+          '✅ SE CONSERVAN intactos:\n'
+          '• Horarios trabajados y pausas\n'
+          '• Clientes e inventario\n'
+          '• Recordatorios pendientes',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sí, reiniciar cuentas'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _loading = true;
+      _statusMessage = null;
+      _isError = false;
+    });
+
+    try {
+      await ref.read(syncEngineProvider).resetFinancialAccounts();
+      ref.invalidate(financeSummaryProvider);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _isError = false;
+        _statusMessage =
+            'Cuentas reiniciadas a \$0. Horarios, clientes y recordatorios conservados.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _isError = true;
+        _statusMessage = 'Error al reiniciar cuentas: $e';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final client = SupabaseConfig.clientOrNull;
@@ -275,6 +337,28 @@ class _CloudSyncDialogState extends ConsumerState<_CloudSyncDialog> {
                   ),
                 ),
               ],
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _loading ? null : _confirmAndResetAccounts,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: BorderSide(
+                      color: AppColors.error.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: const Text('Reiniciar Cuentas (\$0)'),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Borra ventas, pedidos y gastos. Conserva horarios, clientes y recordatorios.',
+                style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+              ),
             ],
           ),
         ),

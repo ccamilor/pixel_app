@@ -33,10 +33,16 @@ class DailyRemindersRepository {
 
   static String todayKey() => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
+  /// Muestra TODOS los recordatorios pendientes (sin importar el día en que se crearon)
+  /// más los que se completaron hoy, para que ninguno desaparezca hasta ser cumplido.
   Stream<List<DailyReminderEntity>> watchTodayReminders() {
     final key = todayKey();
     return (_db.select(_db.dailyReminders)
-          ..where((t) => t.dateKey.equals(key) & t.deletedAt.isNull())
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                (t.isDone.equals(false) | t.dateKey.equals(key)),
+          )
           ..orderBy([
             (t) => OrderingTerm.asc(t.isDone),
             (t) => OrderingTerm.asc(t.createdAt),

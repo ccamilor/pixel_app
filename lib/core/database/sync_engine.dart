@@ -160,6 +160,81 @@ class SyncEngine {
     await _syncCompletedController.close();
   }
 
+  /// Reinicia todas las cuentas financieras (orders, order_items, order_payments y expenses)
+  /// haciendo soft-delete local + sincronización hacia Supabase.
+  /// Conserva intactos: work_logs, work_breaks, clients, materials y daily_reminders.
+  Future<void> resetFinancialAccounts() async {
+    final now = DateTime.now().toUtc();
+    final nowIso = now.toIso8601String();
+
+    final payments = await (database.select(database.orderPayments)
+          ..where((t) => t.deletedAt.isNull()))
+        .get();
+    for (final p in payments) {
+      await (database.update(database.orderPayments)
+            ..where((t) => t.id.equals(p.id)))
+          .write(
+            OrderPaymentsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+      await database.enqueueSync(
+        entityTable: 'order_payments',
+        recordId: p.id,
+        operation: 'delete',
+        payload: {'deleted_at': nowIso},
+      );
+    }
+
+    final items = await (database.select(database.orderItems)
+          ..where((t) => t.deletedAt.isNull()))
+        .get();
+    for (final item in items) {
+      await (database.update(database.orderItems)
+            ..where((t) => t.id.equals(item.id)))
+          .write(
+            OrderItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+      await database.enqueueSync(
+        entityTable: 'order_items',
+        recordId: item.id,
+        operation: 'delete',
+        payload: {'deleted_at': nowIso},
+      );
+    }
+
+    final orders = await (database.select(database.orders)
+          ..where((t) => t.deletedAt.isNull()))
+        .get();
+    for (final o in orders) {
+      await (database.update(database.orders)..where((t) => t.id.equals(o.id)))
+          .write(OrdersCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+      await database.enqueueSync(
+        entityTable: 'orders',
+        recordId: o.id,
+        operation: 'delete',
+        payload: {'deleted_at': nowIso},
+      );
+    }
+
+    final expenses = await (database.select(database.expenses)
+          ..where((t) => t.deletedAt.isNull()))
+        .get();
+    for (final e in expenses) {
+      await (database.update(database.expenses)
+            ..where((t) => t.id.equals(e.id)))
+          .write(
+            ExpensesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+      await database.enqueueSync(
+        entityTable: 'expenses',
+        recordId: e.id,
+        operation: 'delete',
+        payload: {'deleted_at': nowIso},
+      );
+    }
+
+    await syncAll();
+  }
+
   /// Ejecuta PUSH de la cola pendiente seguido de PULL desde Supabase.
   Future<SyncSnapshot> syncAll() async {
     final pushResult = await syncPendingChanges();

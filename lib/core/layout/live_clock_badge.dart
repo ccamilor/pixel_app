@@ -243,7 +243,7 @@ class _LiveClockBadgeState extends ConsumerState<LiveClockBadge> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            'HOY ($pendingReminders pend.)',
+                            'PENDIENTES ($pendingReminders)',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -265,7 +265,7 @@ class _LiveClockBadgeState extends ConsumerState<LiveClockBadge> {
                     const SizedBox(height: 4),
                     if (reminders.isEmpty)
                       const Text(
-                        'Sin recordatorios hoy • Toca +',
+                        'Sin recordatorios • Toca +',
                         style: TextStyle(
                           fontSize: 10,
                           color: AppColors.textMuted,
@@ -694,7 +694,7 @@ class _LiveInfoDialogState extends ConsumerState<_LiveInfoDialog> {
     final title = switch (_tab) {
       _ModalTab.weather => 'Clima y Ubicación',
       _ModalTab.sports => 'América de Cali & Europa',
-      _ModalTab.reminders => 'Recordatorios de Hoy',
+      _ModalTab.reminders => 'Recordatorios Pendientes',
     };
 
     final icon = switch (_tab) {
@@ -759,7 +759,7 @@ class _LiveInfoDialogState extends ConsumerState<_LiveInfoDialog> {
                         child: TextField(
                           controller: _reminderCtrl,
                           decoration: const InputDecoration(
-                            hintText: 'Nuevo recordatorio solo para hoy...',
+                            hintText: 'Nuevo recordatorio (queda hasta cumplirlo)...',
                             isDense: true,
                           ),
                           onSubmitted: (_) => _addReminder(),
@@ -785,7 +785,7 @@ class _LiveInfoDialogState extends ConsumerState<_LiveInfoDialog> {
                           return const Padding(
                             padding: EdgeInsets.all(16),
                             child: Text(
-                              'No tienes recordatorios para hoy.\nEl bot de Telegram te preguntará a las 2:00 PM y 8:00 PM si ya los completaste.',
+                              'No tienes recordatorios pendientes.\nPermanecerán aquí hasta que los marques como hechos (o confirmes en Telegram a las 2:00 PM / 8:00 PM).',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: AppColors.textSecondary,
